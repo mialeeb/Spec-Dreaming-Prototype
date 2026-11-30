@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec Dreaming · Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Red+Hat+Display:wght@500;700&display=swap">
+<style>
+/* The Spec Tags prototype exactly as it runs inside the Spec Dreaming kiosk's
+   "Test the Prototype" flow: the same spec-tags.html file, opened in the same
+   test mode (?s=1 or ?s=2, embed), under the same task bar. Nothing else from
+   the kiosk is here: no research pages, role question, ratings or logging.
+   Colors, type and the bar follow the kiosk (Spec Dreaming · Symposium). */
+:root {
+  --surface: #16191e; --hover: #22272e; --line: #2a2f37; --line2: #3a404a;
+  --ink: #f1f2f4; --ink2: #b9bfc8;
+  --accent: #d6f26b; --on-accent: #0e1013; --accent-line: rgba(214, 242, 107, 0.5);
+  --font-display: 'Red Hat Display', system-ui, sans-serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+  --t-body: clamp(17px, 1.05vw, 20px);
+  --t-small: clamp(16px, 0.94vw, 18px);
+  --r: 12px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #040507; color: var(--ink); font-family: var(--font-body); font-weight: 500; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.tv-run { height: 100%; display: flex; flex-direction: column; }
+.tv-bar { flex: none; display: flex; align-items: center; gap: 20px; padding: 14px clamp(20px, 2vw, 32px); background: var(--surface); border-bottom: 1.5px solid var(--line); }
+.tv-bar.is-done { border-bottom-color: var(--accent-line); }
+.tv-n { flex: none; padding: 6px 14px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--t-small); }
+.tv-q { flex: 1; min-width: 0; margin: 0; font-size: var(--t-body); line-height: 1.4; }
+.tv-ok { flex: none; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--t-small); color: var(--accent); }
+.btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 0 24px; border-radius: var(--r); border: 1.5px solid var(--line2); font-weight: 600; font-size: var(--t-body); white-space: nowrap; }
+.btn:hover { background: var(--hover); border-color: #4a515c; }
+.btn--accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; }
+.btn--accent:hover { background: #e3f78f; border-color: #e3f78f; }
+.btn svg { flex-shrink: 0; }
+.tv-stage { flex: 1; min-height: 0; display: flex; }
+.tv-frame { flex: 1; min-width: 0; width: 100%; border: 0; display: block; background: #040507; }
+@media (max-width: 900px) {
+  .tv-bar { flex-wrap: wrap; gap: 12px; }
+  .tv-q { flex-basis: 100%; order: 3; }
+}
+</style>
+</head>
+<body>
+<main class="tv-run">
+  <div class="tv-bar" id="bar"></div>
+  <div class="tv-stage"><iframe class="tv-frame" id="frame" title="Spec Tags prototype"></iframe></div>
+</main>
+<script>
+/* Task wording is the kiosk's (CONTENT.prototype.tasks in Spec Dreaming). */
+const TASKS = [
+  { scenario: 1,
+    text: 'Review the tag data and identify a code area associated with a higher rework rate after handoff. Then create a practice from it and push it to the team.',
+    done: 'Task complete. The practice is active for the team.' },
+  { scenario: 2,
+    text: 'Several weeks later, a new spec is in progress: renaming a merchant’s legal entity in Business settings. Continue development and review the "Sync Webhook Payloads" practice interjected by the AI.',
+    done: 'Task complete.' }
+];
+const ICON = {
+  arrowR: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M7.5 4 L13.5 10 L7.5 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  arrowL: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12.5 4 L6.5 10 L12.5 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const bar = document.getElementById('bar'), frame = document.getElementById('frame');
+const S = { n: location.hash === '#task-2' ? 1 : 0, done: [false, false] };
+
+function drawBar() {
+  const k = TASKS[S.n], done = S.done[S.n];
+  const ok = done ? `<span class="tv-ok">${ICON.check}${esc(k.done)}</span>` : '';
+  const move = S.n === 0
+    ? `<button class="btn${done ? ' btn--accent' : ''}" data-go="1">Task 2 ${ICON.arrowR}</button>`
+    : `<button class="btn" data-go="0">${ICON.arrowL} Task 1</button>`;
+  bar.innerHTML = `<span class="tv-n">Task ${S.n + 1} of ${TASKS.length}</span><p class="tv-q">${esc(k.text)}</p>${ok}${move}`;
+  bar.classList.toggle('is-done', done);
+}
+/* Opening a task always starts it fresh, as it does in the kiosk. */
+function open(n) {
+  S.n = n; S.done[n] = false;
+  frame.title = `Spec Tags prototype, task ${n + 1}`;
+  frame.src = `spec-tags.html?s=${TASKS[n].scenario}&embed`;
+  try { history.replaceState(null, '', n === 1 ? '#task-2' : '#task-1'); } catch (e) {}
+  drawBar();
+}
+bar.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]');
+  if (b) open(+b.dataset.go);
+});
+/* The prototype reports what happens in it: a push ends task 1, an answer to the practice ends task 2. */
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.source !== 'spectags') return;
+  const goal = TASKS[S.n].scenario === 1 ? d.type === 'pushed' : d.type === 'answered';
+  if (goal && !S.done[S.n]) { S.done[S.n] = true; drawBar(); }
+});
+window.addEventListener('hashchange', () => {
+  const n = location.hash === '#task-2' ? 1 : 0;
+  if (n !== S.n) open(n);
+});
+open(S.n);
+</script>
+</body>
+</html>
